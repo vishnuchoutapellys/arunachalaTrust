@@ -1,6 +1,6 @@
 export const galleryCategories = [
   'All',
-  'Murugan Temple Construction',
+  'Temple Development',
   'Temple',
   'Annadan Seva',
   'Go Seva',
