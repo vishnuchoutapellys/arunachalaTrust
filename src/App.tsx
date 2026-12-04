@@ -120,7 +120,7 @@ function Seo({ title, description }: { title: string; description: string }) {
     keywords.setAttribute('name', 'keywords')
     keywords.setAttribute(
       'content',
-      'Arunachala Trust, Murugan Temple Construction, Annadan Seva, Go Seva, Education Support, Healthcare Assistance, Environment Protection',
+      'Arunachala Trust, Temple Development, Annadan Seva, Go Seva, Education Support, Healthcare Assistance, Environment Protection',
     )
     document.head.appendChild(keywords)
   }, [title, description])
@@ -486,7 +486,7 @@ function Home() {
     <>
       <Seo
         title="Serving with devotion"
-        description="Explore Murugan Temple Construction, Annadan Seva, Go Seva, Education Support, Healthcare Assistance and Environment Protection at Arunachala Trust."
+        description="Explore Temple Development, Annadan Seva, Go Seva, Education Support, Healthcare Assistance and Environment Protection at Arunachala Trust."
       />
       <main>
         <section className="hero">
@@ -569,7 +569,7 @@ function Home() {
                   <img
                     src={c.image.startsWith('/') ? c.image : unsplash(c.image, 720)}
                     alt={
-                      c.title === 'Murugan Temple Construction'
+                      c.title === 'Temple Development'
                         ? 'Proposed temple construction for Lord Murugan at Thiruparankundram'
                         : c.title === 'Annadan Seva'
                           ? 'A nourishing meal offered through Annadan Seva'
@@ -847,8 +847,8 @@ function About() {
             {[
               [
                 '01',
-                'Murugan Temple Construction',
-                'Support the vision to build a sacred temple for Lord Murugan at Thiruparankundram.',
+                'Temple Development',
+                'Support the vision to build and renovate sacred temples.',
                 '/projects/thiruparankundram-deepam',
               ],
               ['02', 'Annadan Seva', 'Offer nourishing meals with care and dignity.', '/annadanam'],
@@ -1573,7 +1573,7 @@ function GheeDonations() {
 function ThiruparankundramDeepam() {
   return (
     <ProjectStory
-      title="Murugan Temple Construction_Dubbaka"
+      title="Temple Development_Dubbaka"
       description="A devotional vision to build a temple dedicated to Lord Murugan at Thiruparankundram, creating a place for prayer and community."
       image="/assets/mahadeepam.png"
       imageAlt="Arunachala Trust project image for the proposed Lord Murugan temple at Thiruparankundram"

@@ -1,8 +1,8 @@
 export const homeServiceCards = [
   {
     number: '01',
-    title: 'Murugan Temple Construction',
-    desc: 'Support the vision to build a sacred temple for Lord Murugan at Thiruparankundram.',
+    title: 'Temple Development',
+    desc: 'Support the vision to build and renovate sacred temples.',
     href: '/projects/thiruparankundram-deepam',
     image: '/assets/development.png',
   },

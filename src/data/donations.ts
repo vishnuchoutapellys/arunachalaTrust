@@ -1,5 +1,5 @@
 export const donationPurposes = [
-  'Murugan Temple Construction',
+  'Temple Development',
   'Annadan Seva',
   'Go Seva',
   'Education Support',
