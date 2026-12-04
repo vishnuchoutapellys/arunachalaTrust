@@ -164,7 +164,7 @@ img {
   gap: clamp(11px, 1.35vw, 21px);
 }
 .nav > a {
-  font-size: 11px;
+  font-size: 12px;
   color: #50473f;
   white-space: nowrap;
   transition: color 0.2s;
@@ -197,7 +197,7 @@ img {
   background: transparent;
   color: #50473f;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   transition: color 0.2s;
 }
@@ -226,7 +226,7 @@ img {
 .nav-project-menu a {
   padding: 12px 13px;
   color: #50473f;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   transition:
     background 0.2s,
@@ -483,7 +483,7 @@ img {
 .section-title > p,
 .annadanam-copy p,
 .donate-cta p {
-  font-size: 12px;
+  font-size: 13px;
   color: #746d64;
   line-height: 1.9;
 }
@@ -839,7 +839,7 @@ img {
 .footer-about > p {
   max-width: 275px;
   color: #b7aaa0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
   margin: 10px 0;
 }
@@ -861,7 +861,7 @@ img {
 }
 .footer-links a,
 .footer-contact {
-  font-size: 10px;
+  font-size: 11px;
   color: #b7aaa0;
 }
 .footer-links a:hover,
@@ -2046,7 +2046,7 @@ img {
     display: flex;
   }
   .nav > a {
-    font-size: 6px;
+    font-size: 7px;
     padding: 12px 5px;
     border-bottom: 1px solid #ebe4dc;
   }
@@ -2058,7 +2058,7 @@ img {
     justify-content: space-between;
     padding: 12px 5px;
     border-bottom: 1px solid #ebe4dc;
-    font-size: 6px;
+    font-size: 7px;
   }
   .nav-project-menu {
     position: static;
@@ -2092,7 +2092,7 @@ img {
     gap: 10px;
   }
   .nav > a {
-    font-size: 12px;
+    font-size: 13px;
   }
   .nav .nav-donate {
     padding: 10px;
@@ -2142,7 +2142,7 @@ img {
     display: flex;
   }
   .nav > a {
-    font-size: 12px;
+    font-size: 13px;
     padding: 12px 5px;
     border-bottom: 1px solid #ebe4dc;
   }
@@ -2157,7 +2157,7 @@ img {
     justify-content: space-between;
     padding: 12px 5px;
     border-bottom: 1px solid #ebe4dc;
-    font-size: 12px;
+    font-size: 13px;
   }
   .nav-project-menu {
     position: static;
@@ -2373,7 +2373,7 @@ img {
   }
   .intro-copy p,
   .prose p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .services {
     padding-top: 5px;
@@ -2383,7 +2383,7 @@ img {
     margin-bottom: 30px;
   }
   .section-title > p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .service-grid {
     gap: 10px;
@@ -2501,7 +2501,7 @@ img {
   }
   .footer-links a,
   .footer-contact {
-    font-size: 8px;
+    font-size: 9px;
   }
   .footer-bottom {
     flex-direction: column;
