@@ -1,0 +1,44 @@
+[
+  {
+    "id": "starter-murugan-temple-construction",
+    "title": "Murugan Temple Construction",
+    "category": "Murugan Temple Construction",
+    "image": "/assets/development.png",
+    "alt": "Aerial view of a South Indian temple complex surrounded by greenery"
+  },
+  {
+    "id": "starter-annadan-seva",
+    "title": "A shared meal",
+    "category": "Annadan Seva",
+    "image": "/assets/annadanam.png",
+    "alt": "Volunteers serving a community meal during a seva gathering"
+  },
+  {
+    "id": "starter-go-seva",
+    "title": "Gomatha Seva",
+    "category": "Go Seva",
+    "image": "/assets/gomatha-seva-760.jpg",
+    "alt": "Gomatha receiving green fodder during Go Seva"
+  },
+  {
+    "id": "starter-environment-protection",
+    "title": "Caring for nature",
+    "category": "Environment Protection",
+    "image": "/assets/greenary.png",
+    "alt": "Green landscape representing environmental care"
+  },
+  {
+    "id": "starter-pitru-tarpanam",
+    "title": "Pitru Tarpanam",
+    "category": "Pitru Tarpanam",
+    "image": "/assets/pitruTarpanam.png",
+    "alt": "A devotional offering made beside water at Arunachalam"
+  },
+  {
+    "id": "starter-arunachalam-dawn",
+    "title": "Arunachalam at dawn",
+    "category": "Temple",
+    "image": "/assets/arunachalam-dawn-760.jpg",
+    "alt": "Arunachala mountain illuminated by the light of dawn"
+  }
+]

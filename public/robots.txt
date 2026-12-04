@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://arunachalamcharitabletrust.org/sitemap.xml
