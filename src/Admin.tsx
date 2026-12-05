@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   Check,
@@ -51,6 +51,11 @@ class GitHubApiError extends Error {
 }
 const MAX_FILE_BYTES = 12 * 1024 * 1024
 const MAX_BATCH = 12
+const randomSuffix = () => {
+  const bytes = new Uint8Array(4)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
 const slugify = (value: string) =>
   value
     .normalize('NFKD')
@@ -59,6 +64,8 @@ const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 48) || 'seva-photo'
+const makePhotoId = (title: string, year: string, date: string, index: number) =>
+  `${year}-${date.slice(5).replace('-', '')}-${Date.now().toString(36)}-${randomSuffix()}-${index + 1}-${slugify(title)}`
 
 async function readBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -168,6 +175,7 @@ const normalizeRepositoryInput = (ownerInput: string, repoInput: string) => {
 
 export default function Admin() {
   const blobUploadMode = (import.meta.env.VITE_GALLERY_UPLOAD_MODE || 'blob') === 'blob'
+  const blobApiAvailableInThisRuntime = !(import.meta.env.DEV && window.location.port === '5173')
   const [owner, setOwner] = useState('')
   const [repo, setRepo] = useState('')
   const [branch, setBranch] = useState('main')
@@ -176,6 +184,7 @@ export default function Admin() {
   const [token, setToken] = useState('')
   const [connected, setConnected] = useState(false)
   const [queue, setQueue] = useState<QueuedPhoto[]>([])
+  const [existingPhotos, setExistingPhotos] = useState<GalleryPhoto[]>([])
   const [category, setCategory] = useState('Annadanam')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
@@ -204,6 +213,88 @@ export default function Admin() {
       )
     }
     return response.json() as Promise<T>
+  }
+
+  const loadExistingPhotos = async () => {
+    if (!blobUploadMode || !blobApiAvailableInThisRuntime) return
+    try {
+      const response = await fetch('/api/gallery-list')
+      if (!response.ok) return
+      const body = (await response.json()) as { items?: GalleryPhoto[] }
+      if (Array.isArray(body.items)) setExistingPhotos(body.items)
+    } catch {
+      // Ignore transient load failures.
+    }
+  }
+
+  useEffect(() => {
+    loadExistingPhotos()
+  }, [])
+
+  const updateExistingPhoto = async (id: string, title: string, nextCategory: string) => {
+    if (!blobUploadMode) return
+    const cleanTitle = title.trim()
+    if (!cleanTitle || !nextCategory.trim()) {
+      setNotice({ ok: false, text: 'Title and category are required to update a photo.' })
+      return
+    }
+    setBusy(true)
+    try {
+      const response = await fetch('/api/gallery-manage', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, title: cleanTitle, category: nextCategory }),
+      })
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { message?: string }
+        throw new Error(body.message || `Update failed with status ${response.status}`)
+      }
+      setExistingPhotos((current) =>
+        current.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                title: cleanTitle,
+                category: nextCategory,
+                alt: `${cleanTitle} — ${nextCategory} at Arunachala Trust`,
+              }
+            : item,
+        ),
+      )
+      setNotice({ ok: true, text: 'Photo details updated.' })
+    } catch (error) {
+      setNotice({
+        ok: false,
+        text: error instanceof Error ? error.message : 'Photo update failed.',
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const deleteExistingPhoto = async (id: string) => {
+    if (!blobUploadMode) return
+    setBusy(true)
+    try {
+      const response = await fetch('/api/gallery-manage', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { message?: string }
+        throw new Error(body.message || `Delete failed with status ${response.status}`)
+      }
+      setExistingPhotos((current) => current.filter((item) => item.id !== id))
+      setNotice({ ok: true, text: 'Photo deleted successfully.' })
+    } catch (error) {
+      setNotice({
+        ok: false,
+        text: error instanceof Error ? error.message : 'Photo delete failed.',
+      })
+    } finally {
+      setBusy(false)
+    }
   }
 
   const checkConnection = async (event: FormEvent) => {
@@ -319,8 +410,7 @@ export default function Admin() {
         const item = queue[queueIndex]
         const full = await makeWebp(item.file, 1800, 0.84)
         const thumb = await makeWebp(item.file, 560, 0.76)
-        const base = slugify(item.title)
-        const id = `${year}-${date.slice(5).replace('-', '')}-${Date.now().toString(36)}-${queueIndex + 1}-${base}`
+        const id = makePhotoId(item.title, year, date, queueIndex)
         const fileName = `${id}.webp`
         const fullPath = `public/gallery/${year}/${fileName}`
         const thumbPath = `public/gallery/${year}/thumbs/${fileName}`
@@ -400,6 +490,10 @@ export default function Admin() {
     }
 
     if (blobUploadMode) {
+      if (!blobApiAvailableInThisRuntime) {
+        await prepareManualPackage(true)
+        return
+      }
       setBusy(true)
       setNotice({ ok: true, text: 'Uploading photos to gallery storage…' })
       try {
@@ -409,8 +503,7 @@ export default function Admin() {
           queue.map(async (item, index) => {
             const full = await makeWebp(item.file, 1800, 0.84)
             const thumb = await makeWebp(item.file, 560, 0.76)
-            const base = slugify(item.title)
-            const id = `${year}-${date.slice(5).replace('-', '')}-${Date.now().toString(36)}-${index + 1}-${base}`
+            const id = makePhotoId(item.title, year, date, index)
             const fileName = `${id}.webp`
             const fullPath = `public/gallery/${year}/${fileName}`
             const thumbPath = `public/gallery/${year}/thumbs/${fileName}`
@@ -444,6 +537,7 @@ export default function Admin() {
           throw new Error(errorBody.message || `Upload failed with status ${response.status}`)
         }
         setQueue([])
+        await loadExistingPhotos()
         setNotice({
           ok: true,
           text: `Uploaded ${items.length} photo${items.length === 1 ? '' : 's'} successfully.`,
@@ -518,8 +612,7 @@ export default function Admin() {
         const item = queue[queueIndex]
         const full = await makeWebp(item.file, 1800, 0.84)
         const thumb = await makeWebp(item.file, 560, 0.76)
-        const base = slugify(item.title)
-        const id = `${year}-${date.slice(5).replace('-', '')}-${Date.now().toString(36)}-${queueIndex + 1}-${base}`
+        const id = makePhotoId(item.title, year, date, queueIndex)
         const fileName = `${id}.webp`
         const fullPath = `public/gallery/${year}/${fileName}`
         const thumbPath = `public/gallery/${year}/thumbs/${fileName}`
@@ -812,9 +905,69 @@ export default function Admin() {
             <p className="admin-deploy-note">
               <ExternalLink size={14} />{' '}
               {blobUploadMode
-                ? 'Uploads go directly to live gallery storage. No manual Git steps are required for client photo uploads.'
+                ? blobApiAvailableInThisRuntime
+                  ? 'Uploads go directly to live gallery storage. No manual Git steps are required for client photo uploads.'
+                  : 'Local Vite dev cannot run Blob serverless APIs. Use "npm run dev:vercel" for direct Blob uploads, or use manual package mode locally.'
                 : `Publish branch pushes files, then opens a PR into ${targetBranch || branch} when branches differ.`}
             </p>
+            {blobUploadMode && existingPhotos.length > 0 && (
+              <div className="upload-list">
+                <div className="upload-list-title">
+                  <b>Manage uploaded photos</b>
+                </div>
+                {existingPhotos.map((item) => (
+                  <div className="upload-row" key={item.id}>
+                    <span className="upload-file-icon">
+                      <ImagePlus size={16} />
+                    </span>
+                    <div>
+                      <input
+                        aria-label={`Title for ${item.id}`}
+                        value={item.title}
+                        onChange={(e) =>
+                          setExistingPhotos((current) =>
+                            current.map((photo) =>
+                              photo.id === item.id ? { ...photo, title: e.target.value } : photo,
+                            ),
+                          )
+                        }
+                      />
+                      <select
+                        value={item.category}
+                        onChange={(e) =>
+                          setExistingPhotos((current) =>
+                            current.map((photo) =>
+                              photo.id === item.id ? { ...photo, category: e.target.value } : photo,
+                            ),
+                          )
+                        }
+                      >
+                        {galleryCategories
+                          .filter((value) => value !== 'All')
+                          .map((value) => (
+                            <option key={`${item.id}-${value}`}>{value}</option>
+                          ))}
+                      </select>
+                      <small>{item.id}</small>
+                    </div>
+                    <button
+                      aria-label={`Save ${item.id}`}
+                      onClick={() => updateExistingPhoto(item.id, item.title, item.category)}
+                      disabled={busy}
+                    >
+                      <Check size={16} />
+                    </button>
+                    <button
+                      aria-label={`Delete ${item.id}`}
+                      onClick={() => deleteExistingPhoto(item.id)}
+                      disabled={busy}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
         {notice && (

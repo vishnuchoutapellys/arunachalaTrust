@@ -54,11 +54,13 @@ export default async function handler(req: any, res: any) {
       await put(item.fullPath, Buffer.from(item.fullBase64, 'base64'), {
         access: 'public',
         addRandomSuffix: false,
+        allowOverwrite: true,
         contentType: 'image/webp',
       })
       await put(item.thumbPath, Buffer.from(item.thumbBase64, 'base64'), {
         access: 'public',
         addRandomSuffix: false,
+        allowOverwrite: true,
         contentType: 'image/webp',
       })
       manifestAdditions.push({
@@ -78,6 +80,7 @@ export default async function handler(req: any, res: any) {
     await put('gallery/manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`, {
       access: 'public',
       addRandomSuffix: false,
+      allowOverwrite: true,
       contentType: 'application/json',
     })
 
