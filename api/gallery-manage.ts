@@ -31,7 +31,7 @@ const saveManifest = async (items: ManifestPhoto[]) => {
   })
 }
 
-const toBlobPath = (value: string) => value.replace(/^\//, '')
+const toBlobPath = (value: string) => value.replace(/^https?:\/\/[^/]+\//, '').replace(/^\//, '')
 
 export default async function handler(req: any, res: any) {
   try {
