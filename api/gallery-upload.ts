@@ -26,6 +26,13 @@ type ManifestPhoto = {
   height: number
 }
 
+const createServerSuffix = () => Math.random().toString(36).slice(2, 10)
+const withUniqueSuffix = (path: string, suffix: string) => {
+  const index = path.lastIndexOf('.')
+  if (index <= 0) return `${path}-${suffix}`
+  return `${path.slice(0, index)}-${suffix}${path.slice(index)}`
+}
+
 const loadManifest = async () => {
   const { blobs } = await list({ prefix: 'gallery/manifest.json', limit: 1 })
   const manifestBlob = blobs.find((blob) => blob.pathname === 'gallery/manifest.json')
@@ -51,12 +58,16 @@ export default async function handler(req: any, res: any) {
     const manifestAdditions: ManifestPhoto[] = []
 
     for (const item of items) {
-      await put(item.fullPath, Buffer.from(item.fullBase64, 'base64'), {
+      const suffix = createServerSuffix()
+      const fullPath = withUniqueSuffix(item.fullPath, suffix)
+      const thumbPath = withUniqueSuffix(item.thumbPath, suffix)
+
+      const fullBlob = await put(fullPath, Buffer.from(item.fullBase64, 'base64'), {
         access: 'public',
         addRandomSuffix: false,
         contentType: 'image/webp',
       })
-      await put(item.thumbPath, Buffer.from(item.thumbBase64, 'base64'), {
+      const thumbBlob = await put(thumbPath, Buffer.from(item.thumbBase64, 'base64'), {
         access: 'public',
         addRandomSuffix: false,
         contentType: 'image/webp',
@@ -65,8 +76,8 @@ export default async function handler(req: any, res: any) {
         id: item.id,
         title: item.title,
         category: item.category,
-        image: `/${item.fullPath.replace(/^public\//, '')}`,
-        thumbnail: `/${item.thumbPath.replace(/^public\//, '')}`,
+        image: `/${fullBlob.pathname}`,
+        thumbnail: `/${thumbBlob.pathname}`,
         date: item.date,
         alt: item.alt,
         width: item.width,
@@ -78,6 +89,7 @@ export default async function handler(req: any, res: any) {
     await put('gallery/manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`, {
       access: 'public',
       addRandomSuffix: false,
+      allowOverwrite: true,
       contentType: 'application/json',
     })
 

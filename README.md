@@ -23,6 +23,7 @@ Enter the repository as either separate values (`owner` + `repo`) or a full GitH
 If your repository uses restrictive rulesets, set both a writable target branch and a writable existing publish branch in Admin. The uploader does not create branches automatically. Recommended setup: Target branch = `main`, Publish branch = `gallery-updates` (create it once in GitHub).
 If token-based publishing is blocked by repository policy, use **Prepare manual package** in Admin. It generates optimized WebP files and an updated `src/data/gallery.json` package for manual repository upload and commit.
 When direct Publish is blocked with 403, Admin automatically falls back to preparing the manual package.
+Admin in Blob mode also supports editing photo title/category metadata and deleting unwanted uploaded photos.
 
 ### Vercel Blob mode (client-only uploads, no git steps)
 
