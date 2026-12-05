@@ -67,7 +67,8 @@ type Photo = {
   width?: number
   height?: number
 }
-const photos: Photo[] = galleryData as Photo[]
+const defaultPhotos: Photo[] = galleryData as Photo[]
+const photos: Photo[] = defaultPhotos
 const unsplash = (id: string, width = 900) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=78`
 
@@ -612,7 +613,7 @@ function Home() {
               <br />
               <em>Arunachala Shiva</em>
             </h2>
-            <Button to="/about" light>
+            <Button to="/gallery" light>
               Our Journey
             </Button>
           </div>
@@ -1660,9 +1661,29 @@ function Lightbox({
   )
 }
 function Gallery() {
+  const blobGalleryMode = (import.meta.env.VITE_GALLERY_UPLOAD_MODE || 'blob') === 'blob'
   const [category, setCategory] = useState('All')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<number | null>(null)
+  const [photos, setPhotos] = useState<Photo[]>(defaultPhotos)
+  useEffect(() => {
+    if (!blobGalleryMode) return
+    let active = true
+    fetch('/api/gallery-list')
+      .then(async (response) => {
+        if (!response.ok) return null
+        const body = (await response.json()) as { items?: Photo[] }
+        return Array.isArray(body.items) ? body.items : null
+      })
+      .then((items) => {
+        if (!active || !items) return
+        setPhotos(items)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [blobGalleryMode])
   const categories = useMemo(() => galleryCategories, [])
   const filtered = category === 'All' ? photos : photos.filter((p) => p.category === category)
   const total = Math.ceil(filtered.length / galleryItemsPerPage)
