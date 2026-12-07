@@ -69,6 +69,20 @@ type Photo = {
 }
 const defaultPhotos: Photo[] = galleryData as Photo[]
 const photos: Photo[] = defaultPhotos
+const normalizeGalleryCategory = (value: string) => {
+  const clean = value.trim().toLowerCase()
+  const aliases: Record<string, string> = {
+    annadanam: 'Annadan Seva',
+    'annadan seva': 'Annadan Seva',
+    'go seva': 'Go Seva',
+    temple: 'Temple',
+    'temple development': 'Temple Development',
+    'environment protection': 'Environment Protection',
+    'pitru tarpanam': 'Pitru Tarpanam',
+  }
+  const mapped = aliases[clean]
+  return mapped || value.trim()
+}
 const unsplash = (id: string, width = 900) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=78`
 
@@ -1685,7 +1699,10 @@ function Gallery() {
     }
   }, [blobGalleryMode])
   const categories = useMemo(() => galleryCategories, [])
-  const filtered = category === 'All' ? photos : photos.filter((p) => p.category === category)
+  const filtered =
+    category === 'All'
+      ? photos
+      : photos.filter((p) => normalizeGalleryCategory(p.category) === normalizeGalleryCategory(category))
   const total = Math.ceil(filtered.length / galleryItemsPerPage)
   const pageItems = filtered.slice((page - 1) * galleryItemsPerPage, page * galleryItemsPerPage)
   return (

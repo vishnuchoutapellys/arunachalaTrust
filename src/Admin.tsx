@@ -51,6 +51,9 @@ class GitHubApiError extends Error {
 }
 const MAX_FILE_BYTES = 12 * 1024 * 1024
 const MAX_BATCH = 12
+const ADMIN_USERNAME = 'ArunaChalaTrustAdmin'
+const ADMIN_PASSWORD = 'Arunachala@Shiva'
+const ADMIN_AUTH_KEY = 'arunachala-admin-authenticated'
 const randomSuffix = () => {
   const bytes = new Uint8Array(4)
   crypto.getRandomValues(bytes)
@@ -172,6 +175,22 @@ const normalizeRepositoryInput = (ownerInput: string, repoInput: string) => {
 
   return { owner: normalizedOwner, repo: normalizedRepo }
 }
+const normalizeCategory = (value: string) => {
+  const clean = value.trim().toLowerCase()
+  const aliases: Record<string, string> = {
+    annadanam: 'Annadan Seva',
+    'annadan seva': 'Annadan Seva',
+    'go seva': 'Go Seva',
+    temple: 'Temple',
+    'temple development': 'Temple Development',
+    'environment protection': 'Environment Protection',
+    'pitru tarpanam': 'Pitru Tarpanam',
+  }
+  const mapped = aliases[clean]
+  if (mapped) return mapped
+  const existing = galleryCategories.find((item) => item.toLowerCase() === clean)
+  return existing || value.trim()
+}
 
 export default function Admin() {
   const blobUploadMode = (import.meta.env.VITE_GALLERY_UPLOAD_MODE || 'blob') === 'blob'
@@ -183,9 +202,12 @@ export default function Admin() {
   const [publishBranch, setPublishBranch] = useState('gallery-updates')
   const [token, setToken] = useState('')
   const [connected, setConnected] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [loginUsername, setLoginUsername] = useState('')
+  const [loginPassword, setLoginPassword] = useState('')
   const [queue, setQueue] = useState<QueuedPhoto[]>([])
   const [existingPhotos, setExistingPhotos] = useState<GalleryPhoto[]>([])
-  const [category, setCategory] = useState('Annadanam')
+  const [category, setCategory] = useState('Temple Development')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -221,15 +243,32 @@ export default function Admin() {
       const response = await fetch('/api/gallery-list')
       if (!response.ok) return
       const body = (await response.json()) as { items?: GalleryPhoto[] }
-      if (Array.isArray(body.items)) setExistingPhotos(body.items)
+      if (Array.isArray(body.items))
+        setExistingPhotos(body.items.map((item) => ({ ...item, category: normalizeCategory(item.category) })))
     } catch {
       // Ignore transient load failures.
     }
   }
 
   useEffect(() => {
+    setIsAuthenticated(sessionStorage.getItem(ADMIN_AUTH_KEY) === 'true')
+  }, [])
+
+  useEffect(() => {
     loadExistingPhotos()
   }, [])
+
+  const login = (event: FormEvent) => {
+    event.preventDefault()
+    if (loginUsername.trim() !== ADMIN_USERNAME || loginPassword !== ADMIN_PASSWORD) {
+      setNotice({ ok: false, text: 'Invalid username or password.' })
+      return
+    }
+    sessionStorage.setItem(ADMIN_AUTH_KEY, 'true')
+    setIsAuthenticated(true)
+    setLoginPassword('')
+    setNotice({ ok: true, text: 'Login successful.' })
+  }
 
   const updateExistingPhoto = async (id: string, title: string, nextCategory: string) => {
     if (!blobUploadMode) return
@@ -243,7 +282,7 @@ export default function Admin() {
       const response = await fetch('/api/gallery-manage', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, title: cleanTitle, category: nextCategory }),
+        body: JSON.stringify({ id, title: cleanTitle, category: normalizeCategory(nextCategory) }),
       })
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as { message?: string }
@@ -255,8 +294,8 @@ export default function Admin() {
             ? {
                 ...item,
                 title: cleanTitle,
-                category: nextCategory,
-                alt: `${cleanTitle} — ${nextCategory} at Arunachala Trust`,
+                category: normalizeCategory(nextCategory),
+                alt: `${cleanTitle} — ${normalizeCategory(nextCategory)} at Arunachala Trust`,
               }
             : item,
         ),
@@ -418,11 +457,11 @@ export default function Admin() {
         added.push({
           id,
           title: item.title.trim(),
-          category,
+          category: normalizeCategory(category),
           image: `/${fullPath.replace(/^public\//, '')}`,
           thumbnail: `/${thumbPath.replace(/^public\//, '')}`,
           date,
-          alt: `${item.title.trim()} — ${category} at Arunachala Trust`,
+          alt: `${item.title.trim()} — ${normalizeCategory(category)} at Arunachala Trust`,
           width: full.width,
           height: full.height,
         })
@@ -510,9 +549,9 @@ export default function Admin() {
             return {
               id,
               title: item.title.trim(),
-              category,
+              category: normalizeCategory(category),
               date,
-              alt: `${item.title.trim()} — ${category} at Arunachala Trust`,
+              alt: `${item.title.trim()} — ${normalizeCategory(category)} at Arunachala Trust`,
               width: full.width,
               height: full.height,
               fullPath,
@@ -635,11 +674,11 @@ export default function Admin() {
         added.push({
           id,
           title: item.title.trim(),
-          category,
+          category: normalizeCategory(category),
           image: `/${fullPath.replace(/^public\//, '')}`,
           thumbnail: `/${thumbPath.replace(/^public\//, '')}`,
           date,
-          alt: `${item.title.trim()} — ${category} at Arunachala Trust`,
+          alt: `${item.title.trim()} — ${normalizeCategory(category)} at Arunachala Trust`,
           width: full.width,
           height: full.height,
         })
@@ -701,6 +740,72 @@ export default function Admin() {
     setNotice({ ok: true, text: 'Disconnected. The token was cleared from this page.' })
   }
 
+  const logoutAdmin = () => {
+    sessionStorage.removeItem(ADMIN_AUTH_KEY)
+    setIsAuthenticated(false)
+    setLoginPassword('')
+    setNotice({ ok: true, text: 'Logged out successfully.' })
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <main className="admin-page">
+        <div className="admin-top">
+          <Link to="/" className="admin-back">
+            <ArrowLeft size={16} /> Back to website
+          </Link>
+          <span className="admin-tag">
+            <LockKeyhole size={14} /> TRUST PHOTO MANAGER
+          </span>
+        </div>
+        <section className="admin-shell">
+          <div className="admin-heading">
+            <span className="eyebrow">
+              <i />
+              ADMIN LOGIN
+            </span>
+            <h1>
+              Secure access
+              <br />
+              <em>required.</em>
+            </h1>
+            <p>Please login with admin username and password to manage gallery uploads.</p>
+          </div>
+          <form className="admin-connect" onSubmit={login}>
+            <h2>Admin login</h2>
+            <label>
+              Username
+              <input
+                value={loginUsername}
+                onChange={(e) => setLoginUsername(e.target.value)}
+                autoComplete="off"
+                required
+              />
+            </label>
+            <label>
+              Password
+              <input
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                type="password"
+                autoComplete="off"
+                required
+              />
+            </label>
+            <button className="button" disabled={busy}>
+              <LockKeyhole size={15} /> Login
+            </button>
+          </form>
+          {notice && (
+            <p className={`admin-notice ${notice.ok ? 'success' : 'error'}`} role="status">
+              {notice.text}
+            </p>
+          )}
+        </section>
+      </main>
+    )
+  }
+
   return (
     <main className="admin-page">
       <div className="admin-top">
@@ -710,6 +815,9 @@ export default function Admin() {
         <span className="admin-tag">
           <LockKeyhole size={14} /> TRUST PHOTO MANAGER
         </span>
+        <button type="button" className="admin-back" onClick={logoutAdmin}>
+          <LogOut size={14} /> Logout
+        </button>
       </div>
       <section className="admin-shell">
         <div className="admin-heading">
